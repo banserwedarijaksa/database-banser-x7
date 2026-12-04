@@ -12,30 +12,78 @@ from streamlit_cookies_controller import CookieController
 from PIL import Image
 import uuid
 
-# ---------------------------------
-# 1. KONFIGURASI DATABASE
-# ---------------------------------
-@st.cache_resource
-def init_connection():
-    secrets_dict = dict(st.secrets["gcp_service_account"])
-    return gspread.service_account_from_dict(secrets_dict)
+# Pindahkan set_page_config ke paling atas agar pesan error bisa tampil rapi jika koneksi awal gagal
+st.set_page_config(page_title="Database Ansor Banser", page_icon="🟢", layout="wide")
 
-client = init_connection()
-SHEET_NAME = 'Database_Banser_X7' 
-sheet = client.open(SHEET_NAME).sheet1
+# ---------------------------------
+# 1. KONFIGURASI DATABASE & ERROR HANDLING
+# ---------------------------------
+SHEET_NAME = 'Database_Banser_X7'
+
+def handle_gspread_error(e, aksi="mengakses database"):
+    """Mencatat error asli di Logs admin, tapi menampilkan pesan rapi ke user."""
+    print(f"[GSPREAD ERROR - {aksi}]: {e}")
+    err_str = str(e)
+    if "429" in err_str or "Quota exceeded" in err_str:
+        return "⏳ Antrean pengguna sedang padat. Mohon tunggu sekitar 1 menit lalu coba lagi."
+    elif "500" in err_str or "503" in err_str:
+        return "⚠️ Server Google Sheets sedang sibuk sementara. Silakan coba beberapa saat lagi."
+    else:
+        return f"⚠️ Gagal {aksi}. Pastikan koneksi stabil lalu muat ulang halaman."
+
+@st.cache_resource(ttl=1800)
+def get_sheet():
+    secrets_dict = dict(st.secrets["gcp_service_account"])
+    client = gspread.service_account_from_dict(secrets_dict)
+    return client.open(SHEET_NAME).sheet1
+
+# Inisialisasi koneksi sheet dengan jaring pengaman
+try:
+    sheet = get_sheet()
+except gspread.exceptions.APIError as e:
+    st.warning(handle_gspread_error(e, "menghubungkan ke database"))
+    st.stop()
+except Exception as e:
+    print(f"[INIT ERROR]: {e}")
+    st.error("⚠️ Sistem sedang mengalami gangguan koneksi sementara. Silakan muat ulang (refresh) halaman.")
+    st.stop()
 
 def insert_data(data):
-    sheet.append_row(list(data))
+    try:
+        sheet.append_row(list(data))
+        st.cache_data.clear()  # Segarkan cache agar data baru langsung tampil
+    except gspread.exceptions.APIError as e:
+        raise Exception(handle_gspread_error(e, "menyimpan data"))
+    except Exception as e:
+        print(f"[INSERT ERROR]: {e}")
+        raise Exception("Terjadi kendala saat menyimpan data. Silakan coba lagi.")
 
 def update_data(row_number, data):
-    # Diperluas menjadi A hingga R (18 Kolom) karena ada tambahan "Satuan"
-    cell_list = sheet.range(f'A{row_number}:R{row_number}')
-    for i, val in enumerate(data):
-        cell_list[i].value = val
-    sheet.update_cells(cell_list)
+    try:
+        # Diperluas menjadi A hingga R (18 Kolom) karena ada tambahan "Satuan"
+        cell_list = sheet.range(f'A{row_number}:R{row_number}')
+        for i, val in enumerate(data):
+            cell_list[i].value = val
+        sheet.update_cells(cell_list)
+        st.cache_data.clear()  # Segarkan cache agar data hasil edit langsung tampil
+    except gspread.exceptions.APIError as e:
+        raise Exception(handle_gspread_error(e, "memperbarui data"))
+    except Exception as e:
+        print(f"[UPDATE ERROR]: {e}")
+        raise Exception("Terjadi kendala saat memperbarui data. Silakan coba lagi.")
 
+@st.cache_data(ttl=60, show_spinner="Memuat data anggota...")
 def get_all_data():
-    records = sheet.get_all_records()
+    try:
+        records = sheet.get_all_records()
+    except gspread.exceptions.APIError as e:
+        st.warning(handle_gspread_error(e, "mengambil data anggota"))
+        st.stop()
+    except Exception as e:
+        print(f"[GET DATA ERROR]: {e}")
+        st.error("⚠️ Gagal memuat data anggota. Silakan muat ulang halaman.")
+        st.stop()
+
     # Struktur 18 Kolom Baru
     columns_layout = [
         'nama_lengkap', 'tempat_lahir', 'tanggal_lahir', 'nomor_hp', 
@@ -68,12 +116,24 @@ def upload_to_imgbb(file_stream):
         "key": api_key,
         "image": base64.b64encode(file_stream.read()).decode('utf-8')
     }
-    response = requests.post(url, data=payload)
-    if response.status_code == 200:
-        return response.json()["data"]["url"]
-    else:
-        raise Exception(f"Gagal mengunggah foto ke ImgBB: {response.text}")
-
+    try:
+        response = requests.post(url, data=payload, timeout=15)
+        if response.status_code == 200:
+            res_json = response.json()
+            if res_json.get("success"):
+                return res_json["data"]["url"]
+            else:
+                raise Exception("Gagal memproses foto di server ImgBB. Silakan coba lagi.")
+        else:
+            print(f"[IMGBB ERROR]: Status {response.status_code}")
+            raise Exception(f"Server penyimpanan foto (ImgBB) sedang gangguan/maintenance (Kode: {response.status_code}). Silakan coba beberapa saat lagi.")
+    except requests.exceptions.Timeout:
+        raise Exception("Koneksi ke server foto terlalu lama. Pastikan sinyal stabil lalu coba lagi.")
+    except requests.exceptions.RequestException as e:
+        print(f"[IMGBB REQ ERROR]: {e}")
+        raise Exception("Gagal terhubung ke server foto. Silakan coba beberapa saat lagi.")
+    except ValueError:
+        raise Exception("Server penyimpanan foto (ImgBB) sedang dalam perbaikan. Silakan coba beberapa saat lagi.")
 # ---------------------------------
 # 2. VARIABEL GLOBAL DAFTAR PILIHAN
 # ---------------------------------
@@ -116,7 +176,6 @@ def get_idx(val, lst):
 # ---------------------------------
 # 3. KONFIGURASI HALAMAN STREAMLIT
 # ---------------------------------
-st.set_page_config(page_title="Database Ansor Banser", page_icon="🟢", layout="wide")
 # Sembunyikan elemen bawaan Streamlit
 hide_st_style = """
             <style>
