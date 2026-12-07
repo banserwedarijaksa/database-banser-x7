@@ -147,7 +147,7 @@ data_desa = {
     "Batangan": ["Batursari", "Bulumulyo", "Bumimulyo", "Gajahkumpul", "Gunungsari", "Jembangan", "Kedalon", "Ketitangwetan", "Klayusiwalan", "Kuniran", "Lengkong", "Mangunlegi", "Ngening", "Pecangaan", "Raci", "Sukoagung", "Tlogomojo", "Tompomulyo"],
     "Tayu": ["Bendokaton Kidul", "Bulungan", "Dororejo", "Jepat Kidul", "Jepat Lor", "Kalikalong", "Keboromo", "Kedungbang", "Kedungsari", "Luwang", "Margomulyo", "Pakis", "Pondowan", "Pundenrejo", "Purwokerto", "Sambiroto", "Sendangrejo", "Tayu Kulon", "Tayu Wetan", "Tendas", "Tunggulsari"],
     "Gunungwungkal": ["Bancak", "Gadu", "Gajihan", "Giling", "Gulangpungge", "Gunungwungkal", "Jembulwunut", "Jepalo", "Jrahi", "Ngetuk", "Perdopo", "Pesagen", "Sampok", "Sidomulyo", "Sumberejo"],
-    "Cluwak": ["Bleber", "Bulakmojo", "Grogolsari", "Karangsari", "Medani", "Mojo", "Ngablak", "Ngawen", "Payak", "Plaosan", "Sentul", "Sirahan", "Sumur"],
+    "Cluwak": ["Bleber", "Bulakmojo", "Grogolsari", "Karangsari", "Medani", "Mojo", "Ngablak", "Ngawen", "Payak", "Plaosan", "Salak", "Sirahan", "Sumur"],
     "Tlogowungu": ["Cabak", "Gunungsari", "Guwo", "Klumpit", "Lahar", "Purwosari", "Regaloh", "Sumbermulyo", "Sambirejo", "Suwatu", "Tajungsari", "Tamansari", "Tlogorejo", "Tlogosari", "Tlogowungu", "Wonorejo"],
     "Kayen": ["Beketel", "Boloagung", "Brati", "Durensawit", "Jatiroto", "Jimbaran", "Kayen", "Pasuruhan", "Pesagi", "Purwokerto", "Rogomulyo", "Slungkep", "Srikaton", "Sumbersari", "Sundoluhur", "Talun", "Trimulyo"],
     "Tambakromo": ["Angkatan Kidul", "Angkatan Lor", "Karangawen", "Karangmulyo", "Karangwono", "Keben", "Kedalingan", "Larangan", "Manggimulyo", "Mojomulyo", "Pakis", "Pojok", "Sinomwidodo", "Sitirejo", "Tambahagung", "Tambakromo", "Wukirsari", "Tanjungrejo"],
